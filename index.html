@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html class="dark" lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: "#7f13ec",
+            "background-light": "#f7f6f8",
+            "background-dark": "#120a1a"
+          },
+          fontFamily: { display: ["Space Grotesk"] },
+          borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" }
+        }
+      }
+    };
+  </script>
+  <style type="text/tailwindcss">
+    .neumorphic-inset {
+      box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.4), inset -1px -1px 3px rgba(127, 19, 236, 0.05);
+    }
+    .neumorphic-flat {
+      box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.4), -2px -2px 6px rgba(127, 19, 236, 0.05);
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    :root {
+      --ui-pad-x: clamp(0.9rem, 3.5vw, 1.5rem);
+      --ui-pad-y: clamp(0.5rem, 1.8vh, 1rem);
+      --control-h: clamp(2.2rem, 5.2vh, 2.8rem);
+      --label-size: clamp(0.62rem, 1.4vw, 0.78rem);
+      --button-size: clamp(0.68rem, 1.6vw, 0.86rem);
+      --fav-size: clamp(0.64rem, 1.4vw, 0.78rem);
+    }
+    body { min-height: 100dvh; }
+    .app-shell {
+      width: 100%;
+      max-width: min(820px, 100vw);
+      margin: 0 auto;
+    }
+    .res-btn {
+      height: var(--control-h);
+      font-size: var(--button-size);
+    }
+    .col-label {
+      font-size: var(--label-size);
+    }
+    .fav-text {
+      font-size: var(--fav-size);
+    }
+    .mini-resistor-band {
+      width: 0.2rem;
+      height: 100%;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-800 dark:text-slate-200 min-h-dvh flex flex-col">
+  <div class="app-shell flex min-h-dvh flex-col">
+  <header class="px-[var(--ui-pad-x)] pt-[clamp(0.25rem,1vh,0.5rem)] pb-1 flex justify-between items-center shrink-0">
+    <h1 class="text-[clamp(1rem,2.6vw,1.25rem)] font-bold tracking-tight">Resistor Calc</h1>
+    <button id="modeToggleBtn" class="neumorphic-flat bg-background-light dark:bg-background-dark rounded-lg px-2 py-1.5 flex items-center gap-2 hover:text-primary transition-colors">
+      <div class="relative w-12 h-5 rounded-xl border border-white/10 flex items-center justify-center px-1" style="background:#c5a174">
+        <div id="modeToggleBands" class="w-full h-full flex items-stretch justify-between"></div>
+      </div>
+      <span id="modeToggleLabel" class="text-[clamp(0.62rem,1.5vw,0.75rem)] font-semibold text-slate-400">5B</span>
+    </button>
+  </header>
+
+  <div class="px-[var(--ui-pad-x)] py-1 shrink-0">
+    <div class="relative w-full h-[clamp(5rem,11vh,6rem)] flex items-center justify-center neumorphic-inset rounded-xl bg-background-light dark:bg-[#120a1a]/50">
+      <div class="absolute left-[clamp(0.8rem,4vw,1.5rem)] w-[clamp(2.6rem,12vw,4rem)] h-1 bg-slate-400 dark:bg-slate-700 rounded-full"></div>
+      <div id="resistorBody" class="relative w-[clamp(11rem,44vw,14rem)] h-[clamp(2.4rem,5.4vh,3rem)] rounded-2xl flex items-center justify-center px-4 shadow-lg border border-white/5 transition-colors" style="background:#d1c4a8">
+        <div id="resistorBands" class="w-full h-full flex items-stretch justify-between"></div>
+      </div>
+      <div class="absolute right-[clamp(0.8rem,4vw,1.5rem)] w-[clamp(2.6rem,12vw,4rem)] h-1 bg-slate-400 dark:bg-slate-700 rounded-full"></div>
+    </div>
+  </div>
+
+  <main class="flex-1 px-[clamp(0.8rem,3vw,1.2rem)] py-3 overflow-y-auto hide-scrollbar">
+    <div id="controlsGrid" class="grid grid-cols-4 gap-[clamp(0.35rem,1vw,0.6rem)]"></div>
+  </main>
+
+  <div class="px-[var(--ui-pad-x)] py-[clamp(0.75rem,2vh,1rem)] shrink-0 bg-background-dark/95 border-t border-primary/10">
+    <div class="neumorphic-flat bg-background-light dark:bg-[#1f162b] rounded-xl p-4 border border-primary/20">
+      <div class="flex justify-between items-start gap-4">
+        <div class="flex-1">
+          <span class="text-[clamp(0.62rem,1.4vw,0.75rem)] font-bold text-primary uppercase tracking-widest mb-0.5 block">Total Resistance</span>
+          <div class="flex items-baseline space-x-1.5">
+            <span id="totalValue" class="text-[clamp(1.6rem,4.8vw,2.2rem)] font-bold tracking-tight">0 Ω</span>
+            <span id="tolValue" class="text-[clamp(0.9rem,2.2vw,1.05rem)] text-slate-500 font-medium">±5%</span>
+          </div>
+          <div id="rangeValue" class="mt-1 text-[clamp(0.68rem,1.6vw,0.8rem)] text-slate-400 flex items-center">
+            <span class="material-symbols-outlined text-xs mr-1 text-primary">analytics</span>
+            0 Ω - 0 Ω
+          </div>
+        </div>
+
+        <div class="w-[clamp(8.5rem,28vw,11rem)] shrink-0">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[clamp(0.62rem,1.4vw,0.75rem)] uppercase tracking-wider text-slate-400">Favorites</span>
+            <button id="bookmarkBtn" class="w-[clamp(2rem,5vw,2.3rem)] h-[clamp(2rem,5vw,2.3rem)] rounded-lg bg-slate-500/10 text-slate-400 flex items-center justify-center hover:bg-primary/30 hover:text-white transition-all">
+              <span id="bookmarkIcon" class="material-icons text-[clamp(1rem,2vw,1.2rem)]">bookmark_border</span>
+            </button>
+          </div>
+          <div id="favoritesList" class="space-y-1.5 max-h-20 overflow-y-auto hide-scrollbar"></div>
+          <div id="favoritesEmpty" class="fav-text text-slate-500">저장된 즐겨찾기가 없습니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+<script>
+const FAVORITES_KEY = 'resistor_favorites_v1';
+
+const DIGIT_BANDS = [
+  { key: 'black', label: '0', value: 0, color: '#000000', text: '#ffffff' },
+  { key: 'brown', label: '1', value: 1, color: '#8B4513', text: '#ffffff' },
+  { key: 'red', label: '2', value: 2, color: '#FF0000', text: '#ffffff' },
+  { key: 'orange', label: '3', value: 3, color: '#FFA500', text: '#111111' },
+  { key: 'yellow', label: '4', value: 4, color: '#FFFF00', text: '#111111' },
+  { key: 'green', label: '5', value: 5, color: '#008000', text: '#ffffff' },
+  { key: 'blue', label: '6', value: 6, color: '#0000FF', text: '#ffffff' },
+  { key: 'violet', label: '7', value: 7, color: '#EE82EE', text: '#111111' },
+  { key: 'grey', label: '8', value: 8, color: '#808080', text: '#ffffff' },
+  { key: 'white', label: '9', value: 9, color: '#FFFFFF', text: '#111111' }
+];
+
+const MULTIPLIER_BANDS = [
+  { key: 'silver', label: 'x0.01', value: 0.01, color: '#C0C0C0', text: '#111111' },
+  { key: 'gold', label: 'x0.1', value: 0.1, color: '#FFD700', text: '#111111' },
+  { key: 'black', label: 'x1', value: 1, color: '#000000', text: '#ffffff' },
+  { key: 'brown', label: 'x10', value: 10, color: '#8B4513', text: '#ffffff' },
+  { key: 'red', label: 'x100', value: 100, color: '#FF0000', text: '#ffffff' },
+  { key: 'orange', label: 'x1k', value: 1000, color: '#FFA500', text: '#111111' },
+  { key: 'yellow', label: 'x10k', value: 10000, color: '#FFFF00', text: '#111111' },
+  { key: 'green', label: 'x100k', value: 100000, color: '#008000', text: '#ffffff' },
+  { key: 'blue', label: 'x1M', value: 1000000, color: '#0000FF', text: '#ffffff' },
+  { key: 'violet', label: 'x10M', value: 10000000, color: '#EE82EE', text: '#111111' }
+];
+
+const TOLERANCE_BANDS = [
+  { key: 'brown', label: '±1%', value: 1, color: '#8B4513', text: '#ffffff' },
+  { key: 'red', label: '±2%', value: 2, color: '#FF0000', text: '#ffffff' },
+  { key: 'green', label: '±0.5%', value: 0.5, color: '#008000', text: '#ffffff' },
+  { key: 'blue', label: '±0.25%', value: 0.25, color: '#0000FF', text: '#ffffff' },
+  { key: 'violet', label: '±0.1%', value: 0.1, color: '#EE82EE', text: '#111111' },
+  { key: 'grey', label: '±0.05%', value: 0.05, color: '#808080', text: '#ffffff' },
+  { key: 'gold', label: '±5%', value: 5, color: '#FFD700', text: '#111111' },
+  { key: 'silver', label: '±10%', value: 10, color: '#C0C0C0', text: '#111111' }
+];
+
+const DIGIT_MAP = Object.fromEntries(DIGIT_BANDS.map((b) => [b.key, b]));
+const MULT_MAP = Object.fromEntries(MULTIPLIER_BANDS.map((b) => [b.key, b]));
+const TOL_MAP = Object.fromEntries(TOLERANCE_BANDS.map((b) => [b.key, b]));
+
+const state = {
+  mode: 4,
+  favorites: [],
+  selected: {
+    d1: DIGIT_BANDS[0],
+    d2: DIGIT_BANDS[0],
+    d3: DIGIT_BANDS[0],
+    mult: MULTIPLIER_BANDS[2],
+    tol: TOLERANCE_BANDS[6]
+  }
+};
+
+function formatOhms(value) {
+  if (value >= 1000000000) return `${(value / 1000000000).toFixed(2).replace(/\.00$/, '')} GΩ`;
+  if (value >= 1000000) return `${(value / 1000000).toFixed(2).replace(/\.00$/, '')} MΩ`;
+  if (value >= 1000) return `${(value / 1000).toFixed(2).replace(/\.00$/, '')} kΩ`;
+  if (value < 1) return `${value.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')} Ω`;
+  return `${value.toFixed(2).replace(/\.00$/, '')} Ω`;
+}
+
+function getBodyColorFromOhms(ohms) {
+  if (ohms < 100) return '#d9c8a1';
+  if (ohms < 10000) return '#ceb489';
+  if (ohms < 1000000) return '#bf9f6e';
+  return '#a98255';
+}
+
+function getValue() {
+  const sig = state.mode === 4
+    ? (state.selected.d1.value * 10 + state.selected.d2.value)
+    : (state.selected.d1.value * 100 + state.selected.d2.value * 10 + state.selected.d3.value);
+  return sig * state.selected.mult.value;
+}
+
+function updateResult() {
+  const ohms = getValue();
+  const tol = state.selected.tol.value;
+  const min = ohms * (1 - tol / 100);
+  const max = ohms * (1 + tol / 100);
+
+  document.getElementById('totalValue').textContent = formatOhms(ohms);
+  document.getElementById('tolValue').textContent = state.selected.tol.label;
+  document.getElementById('rangeValue').innerHTML = `<span class="material-symbols-outlined text-xs mr-1 text-primary">analytics</span>${formatOhms(min)} - ${formatOhms(max)}`;
+  document.getElementById('resistorBody').style.background = getBodyColorFromOhms(ohms);
+}
+
+function renderResistorBands() {
+  const bandsEl = document.getElementById('resistorBands');
+  bandsEl.innerHTML = '';
+
+  const list = state.mode === 4
+    ? [state.selected.d1, state.selected.d2, state.selected.mult, state.selected.tol]
+    : [state.selected.d1, state.selected.d2, state.selected.d3, state.selected.mult, state.selected.tol];
+
+  list.forEach((band, idx) => {
+    const bandEl = document.createElement('div');
+    bandEl.className = idx === list.length - 1 ? 'w-2 h-full rounded-sm ml-4' : 'w-2 h-full rounded-sm';
+    bandEl.style.background = band.color;
+    bandsEl.appendChild(bandEl);
+  });
+}
+
+function renderColumn(title, key, options) {
+  const wrap = document.createElement('div');
+  wrap.className = 'flex flex-col space-y-1.5';
+
+  const h = document.createElement('h3');
+  h.className = 'col-label font-bold text-slate-500 uppercase tracking-tight text-center mb-0.5';
+  h.textContent = title;
+  wrap.appendChild(h);
+
+  options.forEach((opt) => {
+    const btn = document.createElement('button');
+    const active = state.selected[key].key === opt.key;
+    btn.className = active
+      ? 'res-btn w-full rounded-md border-2 border-primary flex items-center justify-center font-bold shadow-sm'
+      : 'res-btn w-full rounded-md border border-white/5 flex items-center justify-center opacity-70 hover:opacity-100';
+    btn.style.background = active ? opt.color : `${opt.color}22`;
+    btn.style.color = active ? opt.text : '#cbd5e1';
+    btn.textContent = opt.label;
+
+    btn.addEventListener('click', () => {
+      state.selected[key] = opt;
+      renderAll();
+    });
+
+    wrap.appendChild(btn);
+  });
+
+  return wrap;
+}
+
+function renderControls() {
+  const grid = document.getElementById('controlsGrid');
+  grid.innerHTML = '';
+
+  if (state.mode === 4) {
+    grid.className = 'grid grid-cols-4 gap-1.5';
+    grid.appendChild(renderColumn('1st', 'd1', DIGIT_BANDS));
+    grid.appendChild(renderColumn('2nd', 'd2', DIGIT_BANDS));
+    grid.appendChild(renderColumn('Mult', 'mult', MULTIPLIER_BANDS));
+    grid.appendChild(renderColumn('Tol', 'tol', TOLERANCE_BANDS));
+  } else {
+    grid.className = 'grid grid-cols-5 gap-1.5';
+    grid.appendChild(renderColumn('1st', 'd1', DIGIT_BANDS));
+    grid.appendChild(renderColumn('2nd', 'd2', DIGIT_BANDS));
+    grid.appendChild(renderColumn('3rd', 'd3', DIGIT_BANDS));
+    grid.appendChild(renderColumn('Mult', 'mult', MULTIPLIER_BANDS));
+    grid.appendChild(renderColumn('Tol', 'tol', TOLERANCE_BANDS));
+  }
+}
+
+function renderModeTogglePreview() {
+  const previewMode = state.mode === 4 ? 5 : 4;
+  const label = document.getElementById('modeToggleLabel');
+  const bands = document.getElementById('modeToggleBands');
+  label.textContent = `${previewMode}B`;
+  bands.innerHTML = '';
+
+  const previewBands = previewMode === 4
+    ? [state.selected.d1, state.selected.d2, state.selected.mult, state.selected.tol]
+    : [state.selected.d1, state.selected.d2, state.selected.d3, state.selected.mult, state.selected.tol];
+
+  previewBands.forEach((band, idx) => {
+    const el = document.createElement('div');
+    el.className = idx === previewBands.length - 1 ? 'mini-resistor-band ml-1.5' : 'mini-resistor-band';
+    el.style.background = band.color;
+    bands.appendChild(el);
+  });
+}
+
+function readFavorites() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveFavorites() {
+  localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.favorites));
+}
+
+function getSelectionId() {
+  return [
+    state.mode,
+    state.selected.d1.key,
+    state.selected.d2.key,
+    state.mode === 5 ? state.selected.d3.key : 'na',
+    state.selected.mult.key,
+    state.selected.tol.key
+  ].join('|');
+}
+
+function isCurrentFavorited() {
+  const id = getSelectionId();
+  return state.favorites.some((f) => f.id === id);
+}
+
+function toggleFavorite() {
+  const id = getSelectionId();
+  const idx = state.favorites.findIndex((f) => f.id === id);
+
+  if (idx >= 0) {
+    state.favorites.splice(idx, 1);
+  } else {
+    state.favorites.unshift({
+      id,
+      mode: state.mode,
+      d1: state.selected.d1.key,
+      d2: state.selected.d2.key,
+      d3: state.selected.d3.key,
+      mult: state.selected.mult.key,
+      tol: state.selected.tol.key,
+      label: `${formatOhms(getValue())} ${state.selected.tol.label}`
+    });
+    state.favorites = state.favorites.slice(0, 8);
+  }
+
+  saveFavorites();
+  renderAll();
+}
+
+function applyFavorite(fav) {
+  state.mode = fav.mode;
+  state.selected.d1 = DIGIT_MAP[fav.d1] || DIGIT_BANDS[0];
+  state.selected.d2 = DIGIT_MAP[fav.d2] || DIGIT_BANDS[0];
+  state.selected.d3 = DIGIT_MAP[fav.d3] || DIGIT_BANDS[0];
+  state.selected.mult = MULT_MAP[fav.mult] || MULTIPLIER_BANDS[2];
+  state.selected.tol = TOL_MAP[fav.tol] || TOLERANCE_BANDS[6];
+  renderAll();
+}
+
+function renderFavorites() {
+  const list = document.getElementById('favoritesList');
+  const empty = document.getElementById('favoritesEmpty');
+  const icon = document.getElementById('bookmarkIcon');
+
+  icon.textContent = isCurrentFavorited() ? 'bookmark' : 'bookmark_border';
+  list.innerHTML = '';
+
+  if (!state.favorites.length) {
+    empty.classList.remove('hidden');
+    return;
+  }
+
+  empty.classList.add('hidden');
+  state.favorites.forEach((fav) => {
+    const btn = document.createElement('button');
+    btn.className = 'fav-text w-full px-2 py-1 rounded-md text-left bg-slate-500/10 text-slate-300 hover:bg-primary/20';
+    btn.textContent = `${fav.mode}B ${fav.label}`;
+    btn.addEventListener('click', () => applyFavorite(fav));
+    list.appendChild(btn);
+  });
+}
+
+function renderAll() {
+  renderControls();
+  renderResistorBands();
+  updateResult();
+  renderFavorites();
+  renderModeTogglePreview();
+}
+
+document.getElementById('modeToggleBtn').addEventListener('click', () => {
+  state.mode = state.mode === 4 ? 5 : 4;
+  renderAll();
+});
+document.getElementById('bookmarkBtn').addEventListener('click', toggleFavorite);
+
+state.favorites = readFavorites();
+renderAll();
+</script>
+</body>
+</html>
